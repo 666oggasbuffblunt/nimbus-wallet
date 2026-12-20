@@ -23,11 +23,12 @@ nimbus-wallet/
 │   ├── vendor/              ← TON Connect UI 2.4.4, qrcode-generator
 │   ├── assets/              ← логотип, иконки
 │   └── tonconnect-manifest.json  ← ПОМЕНЯЙ домен
-├── bot/                     ← Telegram-бот (Python, aiogram 3)
+├── api/ + lib/bot.js         ← Telegram-бот без сервера (webhook для Vercel)
+├── bot/                     ← тот же бот на Python (aiogram 3) — если есть свой сервер
 │   ├── bot.py
 │   ├── requirements.txt
 │   └── .env.example
-├── tests/ton.test.mjs       ← сверка транзакций с официальной @ton/core
+├── tests/                   ← сверка транзакций с @ton/core + тесты бота
 └── .github/workflows/pages.yml  ← автопубликация webapp в ветку gh-pages
 ```
 
@@ -67,6 +68,17 @@ Telegram открывает Mini App только по `https://`.
 
 ### 4. Запусти бота
 
+**Вариант А — Vercel, без сервера и бесплатно (рекомендуется):**
+1. Зайди на vercel.com → **Continue with GitHub**.
+2. **Add New → Project** → импортируй репозиторий `nimbus-wallet` (если его нет в списке — нажми «Adjust GitHub App Permissions» и дай доступ).
+3. Перед **Deploy** раскрой **Environment Variables** и добавь `BOT_TOKEN` = токен из @BotFather. Остальное не трогай.
+4. После деплоя открой `https://<имя-проекта>.vercel.app/api/setup` — страница подключит webhook, кнопку «Кошелёк», команды и описание бота.
+5. Напиши боту `/start`.
+
+Сменил токен или переменные? Vercel → Deployments → **Redeploy**, затем снова открой `/api/setup`.
+
+**Вариант Б — свой сервер (Python):**
+
 ```bash
 cd bot
 python3 -m venv .venv
@@ -76,7 +88,7 @@ cp .env.example .env               # и впиши BOT_TOKEN и WEBAPP_URL
 python bot.py
 ```
 
-При старте бот сам настроит кнопку «Кошелёк» в меню, список команд и описание. Чтобы бот работал круглосуточно, запусти его на любом VPS или в облаке (Railway, Render, Fly.io и т.п.).
+При старте бот сам настроит кнопку «Кошелёк» в меню, список команд и описание. Бот должен работать круглосуточно — запускай на VPS. Не запускай оба варианта одновременно: Python-бот (polling) и webhook на Vercel мешают друг другу.
 
 ### 5. Попробуй
 
@@ -120,7 +132,8 @@ python bot.py
 ## Проверка кода
 
 ```bash
-cd tests && npm install && npm test
+cd tests && npm install && npm test   # транзакции против @ton/core
+node tests/bot.test.cjs               # бот с подменённым Telegram API
 ```
 
 Тест сверяет адреса и тела транзакций (комментарии и переводы жетонов) байт в байт с официальной библиотекой `@ton/core`.
