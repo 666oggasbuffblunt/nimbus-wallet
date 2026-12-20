@@ -28,7 +28,7 @@ nimbus-wallet/
 │   ├── requirements.txt
 │   └── .env.example
 ├── tests/ton.test.mjs       ← сверка транзакций с официальной @ton/core
-└── .github/workflows/pages.yml  ← автодеплой webapp на GitHub Pages
+└── .github/workflows/pages.yml  ← автопубликация webapp в ветку gh-pages
 ```
 
 ---
@@ -40,9 +40,9 @@ nimbus-wallet/
 Telegram открывает Mini App только по `https://`.
 
 **Вариант А — GitHub Pages (бесплатно, автоматически):**
-1. Залей проект в GitHub-репозиторий (ветка `main`).
-2. В репозитории: **Settings → Pages → Source: GitHub Actions**.
-3. После push workflow сам выложит папку `webapp`. Адрес будет таким: `https://<логин>.github.io/<репозиторий>/`.
+1. Залей проект в публичный GitHub-репозиторий (ветка `main`).
+2. Workflow `.github/workflows/pages.yml` при каждом изменении `webapp/` публикует её в ветку `gh-pages`.
+3. Проверь: **Settings → Pages → Source: Deploy from a branch → `gh-pages` / `(root)`**. Адрес будет таким: `https://<логин>.github.io/<репозиторий>/`.
 
 **Вариант Б — Netlify Drop:** перетащи папку `webapp` на app.netlify.com/drop, и через минуту получишь https-ссылку.
 

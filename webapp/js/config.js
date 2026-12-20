@@ -16,7 +16,7 @@ export const CONFIG = {
   // Ссылка на Mini App, чтобы кошелёк возвращал пользователя обратно в Telegram
   // после подтверждения. Формат: 'https://t.me/<bot_username>/<app_short_name>'.
   // Оставь пустым, если ещё не создал Mini App через BotFather.
-  twaReturnUrl: '',
+  twaReturnUrl: 'https://t.me/nimbuswallet_bot?startapp',
 
   // Необязательный ключ tonapi.io (без ключа ~1 запрос/сек — для теста хватает).
   // Если укажешь — используй именно client-side ключ с ограничением по домену.
