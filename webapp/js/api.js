@@ -5,14 +5,19 @@ import { CONFIG, NET, IS_TESTNET } from './config.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Без ключа tonapi пропускает ~1 запрос/сек — выстраиваем запросы в очередь.
+// Ключ ускоряет запросы, но если он не срабатывает (неверный, ограничение по
+// домену/IP, CORS внутри Telegram) — переключаемся на запросы без ключа.
+// Без ключа tonapi пропускает ~1 запрос/сек, поэтому тогда ставим паузу.
+let useKey = Boolean(CONFIG.tonapiKey);
+
+// Запросы выстраиваем в очередь, чтобы не упираться в лимит.
 let queue = Promise.resolve();
-const MIN_GAP_MS = CONFIG.tonapiKey ? 0 : 1100;
 let lastCall = 0;
+const gap = () => (useKey ? 0 : 1100);
 
 function schedule(fn) {
   const run = queue.then(async () => {
-    const wait = lastCall + MIN_GAP_MS - Date.now();
+    const wait = lastCall + gap() - Date.now();
     if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     return fn();
@@ -21,14 +26,40 @@ function schedule(fn) {
   return run;
 }
 
-async function get(path, { allow404 = false } = {}) {
-  const headers = { Accept: 'application/json' };
-  if (CONFIG.tonapiKey) headers.Authorization = `Bearer ${CONFIG.tonapiKey}`;
+function disableKey(reason) {
+  if (!useKey) return;
+  useKey = false;
+  console.warn('[tonapi] ключ отключён, переходим на запросы без ключа:', reason);
+}
 
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await schedule(() => fetch(NET.api + path, { headers }));
+async function get(path, { allow404 = false } = {}) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const headers = { Accept: 'application/json' };
+    if (useKey) headers.Authorization = `Bearer ${CONFIG.tonapiKey}`;
+
+    let res;
+    try {
+      res = await schedule(() => fetch(NET.api + path, { headers }));
+    } catch (e) {
+      // fetch падает при CORS/сетевой ошибке. Если был ключ — он и мешает: снимаем и пробуем снова.
+      if (useKey) {
+        disableKey('ошибка запроса с ключом (' + (e.message || 'fetch') + ')');
+        continue;
+      }
+      if (attempt < 4) {
+        await sleep(600 * 2 ** attempt);
+        continue;
+      }
+      throw new Error('Нет связи с сетью TON');
+    }
+
     if (res.ok) return res.json();
     if (res.status === 404 && allow404) return null;
+    // Ключ не принят или запрещён по домену/IP — снимаем ключ и повторяем.
+    if ((res.status === 401 || res.status === 403) && useKey) {
+      disableKey('API ответил ' + res.status);
+      continue;
+    }
     if (res.status === 429 || res.status >= 500) {
       await sleep(800 * 2 ** attempt);
       continue;
