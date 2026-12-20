@@ -7,7 +7,7 @@ export const CONFIG = {
 
   // 'testnet' — тестовая сеть (монеты бесплатные и ничего не стоят)
   // 'mainnet' — реальная сеть с реальными деньгами
-  network: 'testnet',
+  network: 'mainnet',
 
   // Абсолютный URL манифеста TON Connect. По умолчанию берётся рядом с index.html.
   // Сам манифест (tonconnect-manifest.json) должен содержать ТВОЙ домен.
@@ -20,7 +20,7 @@ export const CONFIG = {
 
   // Необязательный ключ tonapi.io (без ключа ~1 запрос/сек — для теста хватает).
   // Если укажешь — используй именно client-side ключ с ограничением по домену.
-  tonapiKey: '',
+  tonapiKey: 'AHSMU6LV3VFJVEYAAAAKAIWZ2YCXWW5XZWDQD7HYZZPMMN3EBXHOVPUZXWAC37NAOMAC34A',
 
   // Бот-кран тестовых TON
   faucetBot: 'testgiver_ton_bot',
